@@ -1,0 +1,311 @@
+// ==================== ALGORITMO DE DIJKSTRA ====================
+
+void dijkstra(GrafoMatriz* grafo, int origen) {
+    if (!grafo->esPonderado) {
+        printf("Dijkstra requiere un grafo PONDERADO.\n");
+        return;
+    }
+    
+    int distancia[MAX_VERTICES];
+    int visitado[MAX_VERTICES] = {0};
+    int predecesor[MAX_VERTICES];
+    
+    for (int i = 0; i < grafo->numVertices; i++) {
+        distancia[i] = INFINITO;
+        predecesor[i] = -1;
+    }
+    
+    distancia[origen] = 0;
+    
+    for (int count = 0; count < grafo->numVertices - 1; count++) {
+        int minDist = INFINITO;
+        int u = -1;
+        
+        for (int i = 0; i < grafo->numVertices; i++) {
+            if (!visitado[i] && distancia[i] < minDist) {
+                minDist = distancia[i];
+                u = i;
+            }
+        }
+        
+        if (u == -1) break;
+        
+        visitado[u] = 1;
+        
+        for (int v = 0; v < grafo->numVertices; v++) {
+            if (!visitado[v] && grafo->matriz[u][v] != 0 &&
+                distancia[u] != INFINITO &&
+                distancia[u] + grafo->matriz[u][v] < distancia[v]) {
+                distancia[v] = distancia[u] + grafo->matriz[u][v];
+                predecesor[v] = u;
+            }
+        }
+    }
+    
+    printf("\n===== ALGORITMO DE DIJKSTRA =====\n");
+    printf("Caminos minimos desde vertice %d:\n\n", origen);
+    
+    for (int i = 0; i < grafo->numVertices; i++) {
+        if (i == origen) continue;
+        
+        printf("Vertice %d: ", i);
+        if (distancia[i] == INFINITO) {
+            printf("No alcanzable\n");
+        } else {
+            printf("Distancia = %d, Camino: ", distancia[i]);
+            
+            // Reconstruir camino
+            int camino[MAX_VERTICES];
+            int idx = 0;
+            int actual = i;
+            
+            while (actual != -1) {
+                camino[idx++] = actual;
+                actual = predecesor[actual];
+            }
+            
+            for (int j = idx - 1; j >= 0; j--) {
+                printf("%d", camino[j]);
+                if (j > 0) printf(" -> ");
+            }
+            printf("\n");
+        }
+    }
+}
+
+// ==================== ALGORITMO DE FLOYD-WARSHALL ====================
+
+void floydWarshall(GrafoMatriz* grafo) {
+    if (!grafo->esPonderado) {
+        printf("Floyd-Warshall requiere un grafo PONDERADO.\n");
+        return;
+    }
+    
+    int dist[MAX_VERTICES][MAX_VERTICES];
+    
+    // Inicializar matriz de distancias
+    for (int i = 0; i < grafo->numVertices; i++) {
+        for (int j = 0; j < grafo->numVertices; j++) {
+            if (i == j) {
+                dist[i][j] = 0;
+            } else if (grafo->matriz[i][j] != 0) {
+                dist[i][j] = grafo->matriz[i][j];
+            } else {
+                dist[i][j] = INFINITO;
+            }
+        }
+    }
+    
+    // Algoritmo de Floyd-Warshall
+    for (int k = 0; k < grafo->numVertices; k++) {
+        for (int i = 0; i < grafo->numVertices; i++) {
+            for (int j = 0; j < grafo->numVertices; j++) {
+                if (dist[i][k] != INFINITO && dist[k][j] != INFINITO &&
+                    dist[i][k] + dist[k][j] < dist[i][j]) {
+                    dist[i][j] = dist[i][k] + dist[k][j];
+                }
+            }
+        }
+    }
+    
+    // Detectar ciclos negativos
+    bool cicloNegativo = false;
+    for (int i = 0; i < grafo->numVertices; i++) {
+        if (dist[i][i] < 0) {
+            cicloNegativo = true;
+            break;
+        }
+    }
+    
+    printf("\n===== ALGORITMO DE FLOYD-WARSHALL =====\n");
+    
+    if (cicloNegativo) {
+        printf("ADVERTENCIA: Se detectaron ciclos negativos en el grafo.\n");
+    } else {
+        printf("No se detectaron ciclos negativos.\n");
+    }
+    
+    printf("\nMatriz de distancias minimas:\n");
+    printf("     ");
+    for (int i = 0; i < grafo->numVertices; i++) {
+        printf("%5d", i);
+    }
+    printf("\n");
+    
+    for (int i = 0; i < grafo->numVertices; i++) {
+        printf("%5d", i);
+        for (int j = 0; j < grafo->numVertices; j++) {
+            if (dist[i][j] == INFINITO) {
+                printf("  INF");
+            } else {
+                printf("%5d", dist[i][j]);
+            }
+        }
+        printf("\n");
+    }
+    
+    printf("\nTodas las parejas de rutas minimas:\n");
+    for (int i = 0; i < grafo->numVertices; i++) {
+        for (int j = 0; j < grafo->numVertices; j++) {
+            if (i != j && dist[i][j] != INFINITO) {
+                printf("De %d a %d: %d\n", i, j, dist[i][j]);
+            }
+        }
+    }
+}
+
+// ==================== ALGORITMO DE PRIM ====================
+
+void prim(GrafoMatriz* grafo) {
+    if (!grafo->esPonderado) {
+        printf("Prim requiere un grafo PONDERADO.\n");
+        return;
+    }
+    
+    if (grafo->esDirigido) {
+        printf("Prim solo aplica a grafos NO DIRIGIDOS.\n");
+        return;
+    }
+    
+    int padre[MAX_VERTICES];
+    int clave[MAX_VERTICES];
+    int enMST[MAX_VERTICES] = {0};
+    
+    for (int i = 0; i < grafo->numVertices; i++) {
+        clave[i] = INFINITO;
+        padre[i] = -1;
+    }
+    
+    clave[0] = 0;
+    
+    for (int count = 0; count < grafo->numVertices; count++) {
+        int minClave = INFINITO;
+        int u = -1;
+        
+        for (int i = 0; i < grafo->numVertices; i++) {
+            if (!enMST[i] && clave[i] < minClave) {
+                minClave = clave[i];
+                u = i;
+            }
+        }
+        
+        if (u == -1) break;
+        
+        enMST[u] = 1;
+        
+        for (int v = 0; v < grafo->numVertices; v++) {
+            if (grafo->matriz[u][v] != 0 && !enMST[v] &&
+                grafo->matriz[u][v] < clave[v]) {
+                padre[v] = u;
+                clave[v] = grafo->matriz[u][v];
+            }
+        }
+    }
+    
+    printf("\n===== ALGORITMO DE PRIM =====\n");
+    printf("Arbol de Expansion Minima:\n");
+    printf("Arista\t\tPeso\n");
+    
+    int pesoTotal = 0;
+    for (int i = 1; i < grafo->numVertices; i++) {
+        if (padre[i] != -1) {
+            printf("%d - %d\t\t%d\n", padre[i], i, grafo->matriz[i][padre[i]]);
+            pesoTotal += grafo->matriz[i][padre[i]];
+        }
+    }
+    
+    printf("\nPeso total del MST: %d\n", pesoTotal);
+}
+
+// ==================== ALGORITMO DE KRUSKAL ====================
+
+typedef struct Arista {
+    int origen;
+    int destino;
+    int peso;
+} Arista;
+
+int encontrarPadre(int padre[], int i) {
+    if (padre[i] == i) {
+        return i;
+    }
+    return encontrarPadre(padre, padre[i]);
+}
+
+void unirConjuntos(int padre[], int rango[], int x, int y) {
+    int xraiz = encontrarPadre(padre, x);
+    int yraiz = encontrarPadre(padre, y);
+    
+    if (rango[xraiz] < rango[yraiz]) {
+        padre[xraiz] = yraiz;
+    } else if (rango[xraiz] > rango[yraiz]) {
+        padre[yraiz] = xraiz;
+    } else {
+        padre[yraiz] = xraiz;
+        rango[xraiz]++;
+    }
+}
+
+int compararAristas(const void* a, const void* b) {
+    Arista* aristaA = (Arista*)a;
+    Arista* aristaB = (Arista*)b;
+    return aristaA->peso - aristaB->peso;
+}
+
+void kruskal(GrafoMatriz* grafo) {
+    if (!grafo->esPonderado) {
+        printf("Kruskal requiere un grafo PONDERADO.\n");
+        return;
+    }
+    
+    if (grafo->esDirigido) {
+        printf("Kruskal solo aplica a grafos NO DIRIGIDOS.\n");
+        return;
+    }
+    
+    Arista aristas[MAX_VERTICES * MAX_VERTICES];
+    int numAristas = 0;
+    
+    // Recolectar todas las aristas
+    for (int i = 0; i < grafo->numVertices; i++) {
+        for (int j = i + 1; j < grafo->numVertices; j++) {
+            if (grafo->matriz[i][j] != 0) {
+                aristas[numAristas].origen = i;
+                aristas[numAristas].destino = j;
+                aristas[numAristas].peso = grafo->matriz[i][j];
+                numAristas++;
+            }
+        }
+    }
+    
+    // Ordenar aristas por peso
+    qsort(aristas, numAristas, sizeof(Arista), compararAristas);
+    
+    int padre[MAX_VERTICES];
+    int rango[MAX_VERTICES] = {0};
+    
+    for (int i = 0; i < grafo->numVertices; i++) {
+        padre[i] = i;
+    }
+    
+    printf("\n===== ALGORITMO DE KRUSKAL =====\n");
+    printf("Arbol de Expansion Minima:\n");
+    printf("Arista\t\tPeso\n");
+    
+    int pesoTotal = 0;
+    int aristasEnMST = 0;
+    
+    for (int i = 0; i < numAristas && aristasEnMST < grafo->numVertices - 1; i++) {
+        int x = encontrarPadre(padre, aristas[i].origen);
+        int y = encontrarPadre(padre, aristas[i].destino);
+        
+        if (x != y) {
+            printf("%d - %d\t\t%d\n", aristas[i].origen, aristas[i].destino, aristas[i].peso);
+            pesoTotal += aristas[i].peso;
+            unirConjuntos(padre, rango, x, y);
+            aristasEnMST++;
+        }
+    }
+    
+    printf("\nPeso total del MST: %d\n", pesoTotal);
+}
